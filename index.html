@@ -3,643 +3,1162 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>色画用紙 長方形カット見積依頼アプリ</title>
-<!-- PDF化のための必要最小限のツール（インストール不要・オンライン環境で自動動作） -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<title>トレカ面付け＆印刷アプリ（A4限定・標準サイズ固定）</title>
 <style>
-    body {
-        font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-        background: #f0f2f5;
-        margin: 0;
-        padding: 20px;
-        color: #333;
-    }
-    h1 {
-        text-align: center;
-        font-size: 24px;
-        margin-bottom: 20px;
-    }
-    .container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        max-width: 1000px;
-        margin: 0 auto;
-    }
-    .card {
-        background: #fff;
-        padding: 20px;
-        border-radius: 8px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        flex: 1;
-        min-width: 320px;
-    }
-    .form-group {
-        margin-bottom: 15px;
-    }
-    label {
-        display: block;
-        margin-bottom: 5px;
-        font-weight: bold;
-        font-size: 14px;
-    }
-    input[type="text"], input[type="number"], select {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        box-sizing: border-box;
-        font-size: 14px;
-    }
-    .radio-group {
-        margin-bottom: 15px;
-        display: flex;
-        gap: 15px;
-        font-size: 14px;
-    }
-    .btn-block {
-        width: 100%;
-        background: #007BFF;
-        color: white;
-        border: none;
-        padding: 12px;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 16px;
-        font-weight: bold;
-        transition: background 0.3s;
-    }
-    .btn-block:hover {
-        background: #0056b3;
-    }
-    .action-btns {
-        display: flex;
-        gap: 10px;
-        margin-top: 20px;
-    }
-    .btn-export {
-        flex: 1;
-        background: #28a745;
-        color: white;
-        border: none;
-        padding: 12px;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: bold;
-    }
-    .btn-export:hover {
-        background: #218838;
-    }
-    .btn-export-draw {
-        background: #17a2b8;
-    }
-    .btn-export-draw:hover {
-        background: #138496;
-    }
-    #previewSvgContainer {
-        width: 100%;
-        height: 350px;
-        border: 1px dashed #aaa;
-        background: #fafafa;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: 4px;
-    }
-    /* 見積依頼書エリアのスタイル */
-    #orderDocument {
-        background: #fff;
-        padding: 20px;
-        border-radius: 8px;
-        margin-top: 30px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 15px;
-    }
-    th, td {
-        border: 1px solid #ddd;
-        padding: 10px;
-        text-align: center;
-        font-size: 14px;
-    }
-    th {
-        background: #f8f9fa;
-    }
-    .color-box {
-        display: inline-block;
-        width: 16px;
-        height: 16px;
-        border: 1px solid #ccc;
-        vertical-align: middle;
-        margin-right: 5px;
-    }
+  :root {
+    --bg: #1e293b;
+    --panel: #0f172a;
+    --panel-light: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0ea5e9;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 340px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 16px;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .sidebar h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section {
+    background: var(--panel-light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .section h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  label { font-size: 11px; color: var(--text-muted); }
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 44px; }
+  input[type="range"] { width: 100%; }
+  button {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: #334155; color: var(--text); }
+  button.secondary:hover { background: #475569; }
+  button.success { background: var(--success); color: #052e16; }
+  button.success:hover { background: #059669; color: #fff; }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+    color: var(--text);
+  }
+  .info-badge {
+    font-size: 11px;
+    color: #bae6fd;
+    background: rgba(56, 189, 248, 0.15);
+    padding: 6px 8px;
+    border-radius: 4px;
+    line-height: 1.4;
+  }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .toolbar-left { font-size: 12px; color: var(--text-muted); }
+  .toolbar-right { display: flex; gap: 8px; align-items: center; }
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+      linear-gradient(45deg, #243244 25%, transparent 25%),
+      linear-gradient(-45deg, #243244 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #243244 75%),
+      linear-gradient(-45deg, transparent 75%, #243244 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  }
+  #sheetSvg {
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+  }
+  .card-slot { cursor: pointer; }
+  .card-slot:hover .slot-highlight { opacity: 1; }
+  .slot-highlight { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+  .hidden { display: none !important; }
 
-    /* 印刷（PDF出力）専用のCSS設定 */
-    @media print {
-        body { margin: 0; padding: 0; background: #fff !important; }
-        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  /* 10色スウォッチ */
+  .color-palette {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .color-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background: #0f172a;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .color-swatch:hover { transform: translateY(-1px); border-color: #64748b; }
+  .color-swatch.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+  .swatch-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+  }
+  .swatch-name { font-size: 10px; color: var(--text); }
 
-        /* 発注書リスト出力モード */
-        body.print-mode-list #main-ui > h1,
-        body.print-mode-list #main-ui > .container:nth-of-type(1),
-        body.print-mode-list .action-btns {
-            display: none !important;
-        }
-        body.print-mode-list #orderDocument {
-            box-shadow: none !important; margin: 0 !important; padding: 0 !important;
-        }
+  /* 拡大プレビュー＆直接編集モーダル */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 24px;
+  }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 980px;
+    max-height: 94vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+  }
+  .modal-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 { font-size: 15px; color: var(--accent); }
+  .modal-body {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    align-items: flex-start;
+  }
+  .modal-preview-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    min-width: 340px;
+  }
+  .modal-hint { font-size: 11px; color: var(--text-muted); text-align: center; }
 
-        /* 図面出力モード */
-        body.print-mode-draw #main-ui {
-            display: none !important;
-        }
-        body.print-mode-draw #printDrawArea {
-            display: flex !important;
-        }
+  /* 拡大編集可能なカード本体（63×88mmの5倍） */
+  .live-card {
+    width: 315px;
+    height: 440px;
+    border-radius: 14px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    transition: background-color 0.2s;
+  }
+  .live-card-inner {
+    flex: 1;
+    border-radius: 10px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: background-color 0.2s;
+  }
+  .live-band {
+    border-radius: 6px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    color: #fff;
+  }
+  .live-top-band { height: 34px; }
+  .live-bottom-band { height: 28px; }
+  .live-band-input {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed rgba(255,255,255,0.28);
+    color: #ffffff;
+    font-weight: 700;
+    padding: 2px 4px;
+    border-radius: 4px;
+    outline: none;
+  }
+  .live-band-input:focus { border-color: #fde047; background: rgba(0,0,0,0.22); }
+  .live-art {
+    height: 194px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    border: 3px solid #000;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .live-art.dragover {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+    background: #e0f2fe;
+  }
+  .live-art-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 165, 233, 0.55);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .live-art.dragover .live-art-overlay { opacity: 1; }
+  .live-art img {
+    position: absolute;
+    pointer-events: none;
+    max-width: none;
+  }
+  .live-textbox {
+    flex: 1;
+    background: #fff;
+    border-radius: 6px;
+    border: 2px solid #000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .live-effect {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 7px 8px;
+    line-height: 1.4;
+    background: transparent;
+  }
+  .live-flavor {
+    border: none;
+    border-top: 1px solid #cbd5e1;
+    outline: none;
+    padding: 4px 8px;
+    font-style: italic;
+    color: #475569;
+    background: #f8fafc;
+  }
+  .live-footer {
+    display: flex;
+    align-items: center;
+    padding: 0 2px;
+  }
+  .live-footer-input {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed rgba(15, 23, 42, 0.25);
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+    outline: none;
+  }
+  .live-footer-input:focus {
+    border-color: #0284c7;
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .modal-controls {
+    width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .font-grid {
+    display: grid;
+    grid-template-columns: 1fr 78px;
+    gap: 6px;
+    align-items: center;
+  }
+  .font-row-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    grid-column: 1 / -1;
+    margin-top: 2px;
+  }
+
+  /* 印刷用スタイル：A4実寸・余白なしでSVGシートのみ印刷 */
+  @media print {
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      height: auto !important;
+      overflow: visible !important;
+      display: block !important;
     }
+    .sidebar,
+    .toolbar,
+    .modal-backdrop,
+    #layer-guides,
+    .slot-highlight {
+      display: none !important;
+    }
+    .main,
+    .canvas-wrap {
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: none !important;
+      overflow: visible !important;
+    }
+    #sheetSvg {
+      display: block !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+  }
 </style>
+<!-- 動的に @page の向き（縦/横）を切り替えるためのスタイル要素 -->
+<style id="dynamicPageStyle">@page { size: A4 portrait; margin: 0; }</style>
+<!-- PDF生成用 jsPDF CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
-<div id="main-ui">
-    <h1>色画用紙 長方形カット見積依頼アプリ</h1>
+<aside class="sidebar">
+  <h1>🎴 トレカ作成（A4限定）</h1>
 
-    <div class="container">
-        <!-- 入力フォーム -->
-        <div class="card">
-            <h3>1. 仕様を入力</h3>
-            
-            <div class="form-group">
-                <label>お名前</label>
-                <input type="text" id="customerName" placeholder="例：山田 太郎">
-            </div>
-
-            <div class="form-group">
-                <label>色画用紙の色 (16色)</label>
-                <select id="colorSelect">
-                    <!-- JavaScriptで生成 -->
-                </select>
-            </div>
-
-            <div id="boxInputGroup" class="form-group">
-                <label>タテ × ヨコ (mm) <span style="font-weight:normal; font-size:12px;">※10mm〜320mm</span></label>
-                <div style="display:flex; gap:10px;">
-                    <input type="number" id="height" placeholder="タテ (例: 100)" value="100" min="10" max="320">
-                    <span style="line-height:40px;">×</span>
-                    <input type="number" id="width" placeholder="ヨコ (例: 100)" value="100" min="10" max="320">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>角丸の有無</label>
-                <div class="radio-group">
-                    <label><input type="radio" name="rounded" value="none" checked> なし</label>
-                    <label><input type="radio" name="rounded" value="yes"> あり</label>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>個数</label>
-                <input type="number" id="quantity" value="10" min="1">
-            </div>
-
-            <button class="btn-block" onclick="addItem()">見積依頼リストに追加</button>
-        </div>
-
-        <!-- プレビュー -->
-        <div class="card">
-            <h3>2. プレビュー</h3>
-            <div id="previewSvgContainer">
-                <svg id="previewSvg" width="100%" height="100%">
-                    <polygon id="previewPolygon" fill="#ccc" />
-                </svg>
-            </div>
-        </div>
+  <div class="section">
+    <h2>用紙・面付け設定</h2>
+    <div class="row">
+      <div class="col">
+        <label for="paperPreset">用紙の向き</label>
+        <select id="paperPreset">
+          <option value="210,297" selected>A4 縦 (210×297mm)</option>
+          <option value="297,210">A4 横 (297×210mm)</option>
+        </select>
+      </div>
+      <div class="col">
+        <label for="cropType">トンボ</label>
+        <select id="cropType">
+          <option value="jp">日本式</option>
+          <option value="simple">シンプル</option>
+          <option value="none">なし</option>
+        </select>
+      </div>
     </div>
+    <div class="info-badge" id="layoutInfo">計算中...</div>
+  </div>
 
-    <!-- 見積依頼書リスト -->
-    <div class="container" style="display: block;">
-        <div id="orderDocument">
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px;">
-                <div style="font-size: 18px; font-weight: bold;"><span id="displayCustomerName"></span></div>
-                <div id="displayCurrentDate" style="font-size: 14px; color: #555;"></div>
+  <div class="section">
+    <h2>写真の追加（一括ドロップ可）</h2>
+    <div class="dropzone" id="dropzone">
+      ここに写真をドラッグ＆ドロップ<br>またはクリックして選択
+      <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>操作ガイド</h2>
+    <p style="font-size:12px;color:var(--text-muted);line-height:1.5;">
+      右側のプレビューで<b>カードをクリック</b>すると、別画面で拡大表示されます。<br>
+      <b>PHOTO枠への直接ドロップ</b>で写真を入れ替えられ、<b>上の帯・下の帯・本文・メモ・最下段</b>まで全て自由に文字を入力できます。<br>
+      完成したら右上の<b>「🖨 A4印刷」</b>から倍率100%（実際のサイズ）・余白なしで印刷してください。
+    </p>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      カードをクリック → 拡大プレビュー＆直接編集画面が開きます
+    </div>
+    <div class="toolbar-right">
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+        <input type="checkbox" id="showGuides" checked> 仕上がり線表示
+      </label>
+      <button id="printBtn">🖨 A4印刷</button>
+      <button id="exportPdfBtn" class="success">⬇ PDF保存</button>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <svg id="sheetSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
+  </div>
+</main>
+
+<!-- 拡大プレビュー＆直接編集モーダル -->
+<div class="modal-backdrop hidden" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">カード拡大編集：スロット #1</h3>
+      <button id="closeModalBtn" class="secondary">✕ 閉じる</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-preview-wrap">
+        <div class="live-card" id="liveCard">
+          <div class="live-card-inner" id="liveCardInner">
+            <!-- 上の帯（自由入力） -->
+            <div class="live-band live-top-band" id="liveHeader">
+              <input type="text" class="live-band-input" id="liveTopText" placeholder="上の帯の文字を自由に入力">
             </div>
-            
-            <h2>見積依頼書</h2>
-            <table id="orderTable">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>形状</th>
-                        <th>色</th>
-                        <th>寸法 (タテ×ヨコ)</th>
-                        <th>個数</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody id="orderListBody">
-                    <tr><td colspan="6" style="color:#777;">リストに追加された項目がここに表示されます</td></tr>
-                </tbody>
-            </table>
+
+            <!-- 写真枠（直接ドラッグ＆ドロップ対応） -->
+            <div class="live-art" id="liveArt" title="ここに写真をドラッグ＆ドロップ、またはクリックして選択">
+              <span id="liveArtPlaceholder">PHOTO<br><span style="font-size:10px;font-weight:400;">ここに写真をドロップ</span></span>
+              <img id="liveArtImg" class="hidden" alt="">
+              <div class="live-art-overlay">ここにドロップして写真を設定</div>
+            </div>
+
+            <!-- 下の帯＋本文・下部メモ（自由入力） -->
+            <div class="live-textbox" id="liveTextbox">
+              <div class="live-band live-bottom-band" id="liveStats">
+                <input type="text" class="live-band-input" id="liveBottomText" placeholder="下の帯の文字を自由に入力">
+              </div>
+              <textarea class="live-effect" id="liveBodyText" placeholder="本文を自由に入力"></textarea>
+              <input type="text" class="live-flavor" id="liveNoteText" placeholder="下部のメモ・ひとこと">
+            </div>
+
+            <!-- 最下段（自由入力） -->
+            <div class="live-footer" id="liveFooter">
+              <input type="text" class="live-footer-input" id="liveFooterText" placeholder="最下段の文字を自由に入力">
+            </div>
+          </div>
+        </div>
+        <div class="modal-hint">※PHOTO枠に写真を直接ドラッグ＆ドロップできます<br>※上の帯・下の帯・本文・最下段は直接クリックして書き換えられます</div>
+      </div>
+
+      <div class="modal-controls">
+        <div class="section">
+          <h2>枠の色（10色）</h2>
+          <div class="color-palette" id="colorPalette"></div>
         </div>
 
-        <div class="action-btns">
-            <button class="btn-export" onclick="exportOrderPDF()">見積依頼書をPDF出力</button>
-            <button class="btn-export btn-export-draw" onclick="exportDrawingPDF()">図面をPDF出力</button>
-        </div>
-    </div>
-</div>
+        <div class="section">
+          <h2>フォント種類・サイズ (mm)</h2>
+          <div class="font-grid">
+            <span class="font-row-label">上の帯</span>
+            <select id="topFont"></select>
+            <input type="number" id="topSize" min="1.5" max="7" step="0.1">
 
-<!-- 図面プリント専用エリア（上下左右 5mm の隙間を設定） -->
-<div id="printDrawArea" style="display: none; flex-direction: column; padding: 5mm; box-sizing: border-box; background: #fff;">
-    <div style="display: flex; justify-content: space-between; align-items: center; height: 10mm; margin-bottom: 5mm; width: 100%;">
-        <div style="font-size: 18px; font-weight: bold;"><span id="drawCustomerName"></span></div>
-        <div id="drawCurrentDate" style="font-size: 14px; color: #555;"></div>
+            <span class="font-row-label">下の帯</span>
+            <select id="bottomFont"></select>
+            <input type="number" id="bottomSize" min="1.5" max="6" step="0.1">
+
+            <span class="font-row-label">本文</span>
+            <select id="bodyFont"></select>
+            <input type="number" id="bodySize" min="1.5" max="6" step="0.1">
+
+            <span class="font-row-label">下部メモ</span>
+            <select id="noteFont"></select>
+            <input type="number" id="noteSize" min="1.2" max="5" step="0.1">
+
+            <span class="font-row-label">最下段</span>
+            <select id="footerFont"></select>
+            <input type="number" id="footerSize" min="1.2" max="4.5" step="0.1">
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>写真調整</h2>
+          <div class="row">
+            <button id="changePhotoBtn" class="secondary" style="flex:1;">ファイルから写真を選択</button>
+            <input type="file" id="singleFileInput" accept="image/*" class="hidden">
+          </div>
+          <div class="row">
+            <div class="col">
+              <label>ズーム (<span id="zoomVal">1.00</span>x)</label>
+              <input type="range" id="imgZoom" min="0.5" max="3" step="0.05" value="1">
+            </div>
+            <div class="col">
+              <label>横位置 (<span id="panXVal">0</span>)</label>
+              <input type="range" id="imgPanX" min="-50" max="50" step="1" value="0">
+            </div>
+            <div class="col">
+              <label>縦位置 (<span id="panYVal">0</span>)</label>
+              <input type="range" id="imgPanY" min="-50" max="50" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="clearSlotBtn" class="secondary" style="flex:1;">このカードを初期化</button>
+          <button id="doneModalBtn" class="success" style="flex:1;">✓ 完了して一覧に戻る</button>
+        </div>
+      </div>
     </div>
-    <div id="drawSvgContainer" style="display: flex; flex-direction: row; align-items: flex-start; gap: 5mm;"></div>
+  </div>
 </div>
 
 <script>
-// 指定された16色の定義
-const colors = [
-    { name: 'くろ', en: 'Black', hex: '#000000' },
-    { name: 'くらいはいいろ', en: 'Dark Gray', hex: '#555555' },
-    { name: 'はいいろ', en: 'Gray', hex: '#808080' },
-    { name: 'こいこげちゃ', en: 'Dark Brown', hex: '#4A2511' },
-    { name: 'あか', en: 'Red', hex: '#E60012' },
-    { name: 'しゅいろ', en: 'Vermilion', hex: '#EA5506' },
-    { name: 'こいもも', en: 'Dark Peach', hex: '#E4007F' },
-    { name: 'サーモン', en: 'Salmon', hex: '#FF9E8C' },
-    { name: 'あかむらさき', en: 'Red Purple', hex: '#A50055' },
-    { name: 'むらさき', en: 'Purple', hex: '#800080' },
-    { name: 'あお', en: 'Blue', hex: '#0054A6' },
-    { name: 'みずいろ', en: 'Light Blue', hex: '#00A0E9' },
-    { name: 'レモン', en: 'Lemon', hex: '#FFF100' },
-    { name: 'エメラルド', en: 'Emerald', hex: '#00A968' },
-    { name: 'オリーブ', en: 'Olive', hex: '#6B6F2D' },
-    { name: 'うすみずいろ', en: 'Pale Light Blue', hex: '#A0D8EF' }
-];
+const COLOR_KEYS = ['red', 'blue', 'green', 'yellow', 'purple', 'pink', 'orange', 'brown', 'black', 'gray'];
 
-let orderItems = [];
-
-// 現在の日付と曜日を取得する関数
-function getCurrentDateString() {
-    const d = new Date();
-    const days = ['日', '月', '火', '水', '木', '金', '土'];
-    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${days[d.getDay()]})`;
-}
-
-// 初期化処理
-window.onload = () => {
-    document.getElementById('displayCurrentDate').textContent = getCurrentDateString();
-    document.getElementById('displayCustomerName').textContent = ' 様';
-    document.getElementById('customerName').addEventListener('input', (e) => {
-        let name = e.target.value.trim();
-        document.getElementById('displayCustomerName').textContent = name ? (name + ' 様') : ' 様';
-    });
-
-    const colorSelect = document.getElementById('colorSelect');
-    colors.forEach((c, index) => {
-        const option = document.createElement('option');
-        option.value = index;
-        option.textContent = c.name;
-        colorSelect.appendChild(option);
-    });
-
-    document.querySelectorAll('input, select').forEach(el => {
-        if (el.id !== 'customerName') el.addEventListener('input', updatePreview);
-    });
-
-    updatePreview();
+const COLOR_THEMES = {
+  red:    { label: '赤', bg: '#7f1d1d', frame: '#dc2626', light: '#fee2e2', text: '#450a0a' },
+  blue:   { label: '青', bg: '#1e3a8a', frame: '#2563eb', light: '#dbeafe', text: '#172554' },
+  green:  { label: '緑', bg: '#14532d', frame: '#16a34a', light: '#dcfce7', text: '#052e16' },
+  yellow: { label: '黄', bg: '#713f12', frame: '#eab308', light: '#fef9c3', text: '#422006' },
+  purple: { label: '紫', bg: '#4c1d95', frame: '#7c3aed', light: '#ede9fe', text: '#2e1065' },
+  pink:   { label: '桃', bg: '#831843', frame: '#db2777', light: '#fce7f3', text: '#500724' },
+  orange: { label: '橙', bg: '#7c2d12', frame: '#ea580c', light: '#ffedd5', text: '#431407' },
+  brown:  { label: '茶', bg: '#451a03', frame: '#92400e', light: '#fef3c7', text: '#271102' },
+  black:  { label: '黒', bg: '#09090b', frame: '#27272a', light: '#e4e4e7', text: '#09090b' },
+  gray:   { label: '灰', bg: '#334155', frame: '#64748b', light: '#f1f5f9', text: '#0f172a' }
 };
 
-// 長方形の頂点と実際の寸法を取得する関数
-function getRectangleDimensions(width, height) {
-    let vertices = [
-        { x: 0, y: 0 },
-        { x: width, y: 0 },
-        { x: width, y: height },
-        { x: 0, y: height }
-    ];
-    return {
-        vertices: vertices,
-        actualW: width,
-        actualH: height
+const FONT_OPTIONS = [
+  { label: 'ゴシック体（標準）', value: '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif' },
+  { label: '明朝体（上品・和風）', value: '"Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif' },
+  { label: '丸ゴシック風', value: '"Hiragino Maru Gothic ProN", "Yu Gothic", "Rounded Mplus 1c", sans-serif' },
+  { label: '等幅フォント（機械・数値）', value: '"Consolas", "Courier New", monospace' },
+  { label: 'システム標準 (sans-serif)', value: 'sans-serif' }
+];
+
+const DEFAULT_FONT = FONT_OPTIONS[0].value;
+// カード規格（63×88mm）、間隔（3mm）、ドブ/塗り足し（3mm）は内部固定値
+const CARD_W = 63;
+const CARD_H = 88;
+const CARD_GAP = 3;
+const CARD_BLEED = 3;
+
+let cards = [];
+let selectedIndex = 0;
+
+function createDefaultCard(index) {
+  return {
+    imgData: null,
+    color: COLOR_KEYS[index % COLOR_KEYS.length],
+    topText: `タイトル #${String(index + 1).padStart(2, '0')}`,
+    topFont: DEFAULT_FONT,
+    topSize: 3.3,
+    bottomText: 'ここに自由に文字を入力',
+    bottomFont: DEFAULT_FONT,
+    bottomSize: 2.5,
+    bodyText: '上の帯・下の帯・本文・メモ・最下段に自由に文字を入力できます。',
+    bodyFont: DEFAULT_FONT,
+    bodySize: 2.5,
+    noteText: 'カード下部のひとことメモ',
+    noteFont: DEFAULT_FONT,
+    noteSize: 2.0,
+    footerText: '',
+    footerFont: DEFAULT_FONT,
+    footerSize: 1.9,
+    zoom: 1,
+    panX: 0,
+    panY: 0
+  };
+}
+
+function getConfig() {
+  const [paperW, paperH] = document.getElementById('paperPreset').value.split(',').map(Number);
+  const cardW = CARD_W;
+  const cardH = CARD_H;
+  const gap = CARD_GAP;
+  const bleed = CARD_BLEED;
+  const cropType = document.getElementById('cropType').value;
+  const showGuides = document.getElementById('showGuides').checked;
+
+  // A4縦(210×297)で3列×3行=9面が収まる最小余白設定
+  const usableW = Math.max(cardW, paperW - 6);
+  const usableH = Math.max(cardH, paperH - 6);
+  const cols = Math.max(1, Math.floor((usableW + gap) / (cardW + gap)));
+  const rows = Math.max(1, Math.floor((usableH + gap) / (cardH + gap)));
+  const totalW = cols * cardW + (cols - 1) * gap;
+  const totalH = rows * cardH + (rows - 1) * gap;
+  const marginX = (paperW - totalW) / 2;
+  const marginY = (paperH - totalH) / 2;
+
+  return { paperW, paperH, cardW, cardH, gap, bleed, cropType, showGuides, cols, rows, marginX, marginY, total: cols * rows };
+}
+
+function updatePagePrintOrientation(paperW, paperH) {
+  const orientation = paperW > paperH ? 'landscape' : 'portrait';
+  document.getElementById('dynamicPageStyle').textContent = `@page { size: A4 ${orientation}; margin: 0; }`;
+}
+
+function ensureCards(count) {
+  while (cards.length < count) cards.push(createDefaultCard(cards.length));
+  if (selectedIndex >= count) selectedIndex = 0;
+}
+
+function esc(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function wrapText(text, maxChars) {
+  if (!text) return [];
+  const lines = [];
+  for (const para of String(text).split('\n')) {
+    let cur = '';
+    for (const ch of para) {
+      cur += ch;
+      if (cur.length >= maxChars) {
+        lines.push(cur);
+        cur = '';
+      }
+    }
+    if (cur) lines.push(cur);
+  }
+  return lines.slice(0, 6);
+}
+
+function drawCropMarks(x, y, w, h, bleed, type) {
+  if (type === 'none') return '';
+  const len = 5;
+  const off = Math.max(bleed, 1);
+  const stroke = 'stroke="#000000" stroke-width="0.1" fill="none"';
+  let out = '';
+  const corners = [
+    { cx: x, cy: y, dx: -1, dy: -1 },
+    { cx: x + w, cy: y, dx: 1, dy: -1 },
+    { cx: x, cy: y + h, dx: -1, dy: 1 },
+    { cx: x + w, cy: y + h, dx: 1, dy: 1 }
+  ];
+  for (const c of corners) {
+    if (type === 'jp') {
+      out += `<line x1="${c.cx + c.dx * off}" y1="${c.cy}" x2="${c.cx + c.dx * (off + len)}" y2="${c.cy}" ${stroke}/>`;
+      out += `<line x1="${c.cx}" y1="${c.cy + c.dy * off}" x2="${c.cx}" y2="${c.cy + c.dy * (off + len)}" ${stroke}/>`;
+      if (bleed > 0) {
+        out += `<line x1="${c.cx + c.dx * bleed}" y1="${c.cy + c.dy * bleed}" x2="${c.cx + c.dx * (bleed + len)}" y2="${c.cy + c.dy * bleed}" ${stroke}/>`;
+        out += `<line x1="${c.cx + c.dx * bleed}" y1="${c.cy + c.dy * bleed}" x2="${c.cx + c.dx * bleed}" y2="${c.cy + c.dy * (bleed + len)}" ${stroke}/>`;
+      }
+    } else {
+      out += `<line x1="${c.cx + c.dx * 1}" y1="${c.cy}" x2="${c.cx + c.dx * (1 + len)}" y2="${c.cy}" ${stroke}/>`;
+      out += `<line x1="${c.cx}" y1="${c.cy + c.dy * 1}" x2="${c.cx}" y2="${c.cy + c.dy * (1 + len)}" ${stroke}/>`;
+    }
+  }
+  return out;
+}
+
+function renderSheet(forExport = false) {
+  const cfg = getConfig();
+  ensureCards(cfg.total);
+  updatePagePrintOrientation(cfg.paperW, cfg.paperH);
+
+  document.getElementById('layoutInfo').innerHTML =
+    `配置: <b>${cfg.cols}列 × ${cfg.rows}行 = ${cfg.total}面</b><br>` +
+    `余白: 左右 ${cfg.marginX.toFixed(1)}mm / 上下 ${cfg.marginY.toFixed(1)}mm`;
+
+  let defs = '';
+  let cardsLayer = '';
+  let cropLayer = '';
+  let guideLayer = '';
+
+  for (let r = 0; r < cfg.rows; r++) {
+    for (let c = 0; c < cfg.cols; c++) {
+      const idx = r * cfg.cols + c;
+      const card = cards[idx];
+      const theme = COLOR_THEMES[card.color] || COLOR_THEMES.red;
+
+      const x = cfg.marginX + c * (cfg.cardW + cfg.gap);
+      const y = cfg.marginY + r * (cfg.cardH + cfg.gap);
+      const bx = x - cfg.bleed;
+      const by = y - cfg.bleed;
+      const bw = cfg.cardW + cfg.bleed * 2;
+      const bh = cfg.cardH + cfg.bleed * 2;
+
+      const artX = x + 4;
+      const artY = y + 11.5;
+      const artW = cfg.cardW - 8;
+      const artH = cfg.cardH * 0.44;
+      const clipId = `art-clip-${idx}`;
+      defs += `<clipPath id="${clipId}"><rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" rx="1.2"/></clipPath>`;
+
+      const textBoxX = x + 4;
+      const textBoxY = artY + artH + 2.5;
+      const textBoxW = cfg.cardW - 8;
+      const textBoxH = (y + cfg.cardH - 5.5) - textBoxY;
+
+      const maxChars = Math.max(8, Math.floor((textBoxW - 4) / (card.bodySize * 1.02)));
+      const bodyLines = wrapText(card.bodyText, maxChars);
+      const bodyLineH = card.bodySize * 1.38;
+      const bodySvg = bodyLines.map((ln, i) =>
+        `<text x="${textBoxX + 2.2}" y="${textBoxY + 6.4 + card.bodySize + i * bodyLineH}" font-size="${card.bodySize}" fill="${theme.text}" font-family="${esc(card.bodyFont)}">${esc(ln)}</text>`
+      ).join('');
+
+      let imgContent = `<rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" fill="#e2e8f0"/>
+        <text x="${artX + artW / 2}" y="${artY + artH / 2 + 1}" font-size="3.2" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">PHOTO</text>`;
+      if (card.imgData) {
+        const iw = artW * card.zoom;
+        const ih = artH * card.zoom;
+        const ix = artX + (artW - iw) / 2 + (card.panX / 50) * (artW * 0.4);
+        const iy = artY + (artH - ih) / 2 + (card.panY / 50) * (artH * 0.4);
+        imgContent = `<image href="${card.imgData}" xlink:href="${card.imgData}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/>`;
+      }
+
+      cardsLayer += `
+      <g class="card-slot" data-idx="${idx}">
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="${theme.frame}"/>
+        <rect x="${x + 2.2}" y="${y + 2.2}" width="${cfg.cardW - 4.4}" height="${cfg.cardH - 4.4}" rx="2" fill="${theme.light}"/>
+
+        <!-- 上の帯（自由文字） -->
+        <rect x="${x + 3.5}" y="${y + 3.5}" width="${cfg.cardW - 7}" height="6.8" rx="1.2" fill="${theme.bg}"/>
+        <text x="${x + 5.2}" y="${y + 6.9 + card.topSize * 0.35}" font-size="${card.topSize}" font-weight="bold" fill="#ffffff" font-family="${esc(card.topFont)}">${esc(card.topText)}</text>
+
+        <!-- 写真枠 -->
+        <g clip-path="url(#${clipId})">${imgContent}</g>
+        <rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" rx="1.2" fill="none" stroke="${theme.bg}" stroke-width="0.6"/>
+
+        <!-- テキスト枠・下の帯 -->
+        <rect x="${textBoxX}" y="${textBoxY}" width="${textBoxW}" height="${textBoxH}" rx="1.2" fill="#ffffff" stroke="${theme.frame}" stroke-width="0.45"/>
+        <rect x="${textBoxX}" y="${textBoxY}" width="${textBoxW}" height="5.6" rx="1" fill="${theme.bg}"/>
+        <text x="${textBoxX + 2.2}" y="${textBoxY + 2.8 + card.bottomSize * 0.35}" font-size="${card.bottomSize}" font-weight="bold" fill="#ffffff" font-family="${esc(card.bottomFont)}">${esc(card.bottomText)}</text>
+
+        <!-- 本文 -->
+        ${bodySvg}
+
+        <!-- 下部メモ -->
+        <line x1="${textBoxX + 2}" y1="${textBoxY + textBoxH - 4.8}" x2="${textBoxX + textBoxW - 2}" y2="${textBoxY + textBoxH - 4.8}" stroke="#cbd5e1" stroke-width="0.25"/>
+        <text x="${textBoxX + 2.2}" y="${textBoxY + textBoxH - 2.3 + card.noteSize * 0.3}" font-size="${card.noteSize}" font-style="italic" fill="#475569" font-family="${esc(card.noteFont)}">${esc(card.noteText)}</text>
+
+        <!-- 最下段（自由文字） -->
+        <text x="${x + 4}" y="${y + cfg.cardH - 2.6}" font-size="${card.footerSize}" font-weight="bold" fill="${theme.bg}" font-family="${esc(card.footerFont)}">${esc(card.footerText)}</text>
+
+        ${!forExport ? `<rect class="slot-highlight" x="${x}" y="${y}" width="${cfg.cardW}" height="${cfg.cardH}" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="0.9"/>` : ''}
+      </g>`;
+
+      cropLayer += drawCropMarks(x, y, cfg.cardW, cfg.cardH, cfg.bleed, cfg.cropType);
+
+      if (cfg.showGuides && !forExport) {
+        guideLayer += `<rect x="${x}" y="${y}" width="${cfg.cardW}" height="${cfg.cardH}" fill="none" stroke="#06b6d4" stroke-width="0.18" stroke-dasharray="1.5,1" pointer-events="none"/>`;
+      }
+    }
+  }
+
+  const svgInner = `
+    <defs>${defs}</defs>
+    <g id="layer-paper"><rect x="0" y="0" width="${cfg.paperW}" height="${cfg.paperH}" fill="#ffffff"/></g>
+    <g id="layer-cards">${cardsLayer}</g>
+    <g id="layer-cropmarks">${cropLayer}</g>
+    ${guideLayer ? `<g id="layer-guides">${guideLayer}</g>` : ''}
+  `;
+
+  if (forExport) {
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${cfg.paperW}mm" height="${cfg.paperH}mm" viewBox="0 0 ${cfg.paperW} ${cfg.paperH}">${svgInner}</svg>`;
+  }
+
+  const svgEl = document.getElementById('sheetSvg');
+  svgEl.setAttribute('width', `${cfg.paperW}mm`);
+  svgEl.setAttribute('height', `${cfg.paperH}mm`);
+  svgEl.setAttribute('viewBox', `0 0 ${cfg.paperW} ${cfg.paperH}`);
+  svgEl.innerHTML = svgInner;
+
+  svgEl.querySelectorAll('.card-slot').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedIndex = parseInt(el.dataset.idx, 10);
+      openEditModal();
+    });
+  });
+}
+
+function buildFontSelects() {
+  ['topFont', 'bottomFont', 'bodyFont', 'noteFont', 'footerFont'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = FONT_OPTIONS.map(opt =>
+      `<option value="${esc(opt.value)}">${opt.label}</option>`
+    ).join('');
+  });
+}
+
+function buildColorPalette() {
+  const wrap = document.getElementById('colorPalette');
+  wrap.innerHTML = '';
+  COLOR_KEYS.forEach(key => {
+    const t = COLOR_THEMES[key];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'color-swatch';
+    btn.dataset.color = key;
+    btn.innerHTML = `<span class="swatch-dot" style="background:${t.frame};"></span><span class="swatch-name">${t.label}</span>`;
+    btn.addEventListener('click', () => {
+      cards[selectedIndex].color = key;
+      updateLiveCard();
+      renderSheet();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function updateLiveCard() {
+  const card = cards[selectedIndex];
+  if (!card) return;
+  const theme = COLOR_THEMES[card.color] || COLOR_THEMES.red;
+  const SCALE = 5;
+
+  document.getElementById('modalTitle').textContent = `カード拡大編集：スロット #${selectedIndex + 1}`;
+  document.getElementById('liveCard').style.backgroundColor = theme.frame;
+  document.getElementById('liveCardInner').style.backgroundColor = theme.light;
+  document.getElementById('liveHeader').style.backgroundColor = theme.bg;
+  document.getElementById('liveArt').style.borderColor = theme.bg;
+  document.getElementById('liveTextbox').style.borderColor = theme.frame;
+  document.getElementById('liveStats').style.backgroundColor = theme.bg;
+  document.getElementById('liveBodyText').style.color = theme.text;
+
+  const topInput = document.getElementById('liveTopText');
+  topInput.value = card.topText;
+  topInput.style.fontFamily = card.topFont;
+  topInput.style.fontSize = `${card.topSize * SCALE}px`;
+
+  const bottomInput = document.getElementById('liveBottomText');
+  bottomInput.value = card.bottomText;
+  bottomInput.style.fontFamily = card.bottomFont;
+  bottomInput.style.fontSize = `${card.bottomSize * SCALE}px`;
+
+  const bodyInput = document.getElementById('liveBodyText');
+  bodyInput.value = card.bodyText;
+  bodyInput.style.fontFamily = card.bodyFont;
+  bodyInput.style.fontSize = `${card.bodySize * SCALE}px`;
+
+  const noteInput = document.getElementById('liveNoteText');
+  noteInput.value = card.noteText;
+  noteInput.style.fontFamily = card.noteFont;
+  noteInput.style.fontSize = `${card.noteSize * SCALE}px`;
+
+  const footerInput = document.getElementById('liveFooterText');
+  footerInput.value = card.footerText;
+  footerInput.style.color = theme.bg;
+  footerInput.style.fontFamily = card.footerFont;
+  footerInput.style.fontSize = `${card.footerSize * SCALE}px`;
+
+  document.getElementById('topFont').value = card.topFont;
+  document.getElementById('topSize').value = card.topSize;
+  document.getElementById('bottomFont').value = card.bottomFont;
+  document.getElementById('bottomSize').value = card.bottomSize;
+  document.getElementById('bodyFont').value = card.bodyFont;
+  document.getElementById('bodySize').value = card.bodySize;
+  document.getElementById('noteFont').value = card.noteFont;
+  document.getElementById('noteSize').value = card.noteSize;
+  document.getElementById('footerFont').value = card.footerFont;
+  document.getElementById('footerSize').value = card.footerSize;
+
+  document.getElementById('imgZoom').value = card.zoom;
+  document.getElementById('zoomVal').textContent = Number(card.zoom).toFixed(2);
+  document.getElementById('imgPanX').value = card.panX;
+  document.getElementById('panXVal').textContent = card.panX;
+  document.getElementById('imgPanY').value = card.panY;
+  document.getElementById('panYVal').textContent = card.panY;
+
+  const imgEl = document.getElementById('liveArtImg');
+  const phEl = document.getElementById('liveArtPlaceholder');
+  if (card.imgData) {
+    imgEl.src = card.imgData;
+    imgEl.classList.remove('hidden');
+    phEl.classList.add('hidden');
+    const artW = 279;
+    const artH = 194;
+    const iw = artW * card.zoom;
+    const ih = artH * card.zoom;
+    imgEl.style.width = `${iw}px`;
+    imgEl.style.height = `${ih}px`;
+    imgEl.style.objectFit = 'cover';
+    imgEl.style.left = `${(artW - iw) / 2 + (card.panX / 50) * (artW * 0.4)}px`;
+    imgEl.style.top = `${(artH - ih) / 2 + (card.panY / 50) * (artH * 0.4)}px`;
+  } else {
+    imgEl.classList.add('hidden');
+    phEl.classList.remove('hidden');
+  }
+
+  document.querySelectorAll('.color-swatch').forEach(el => {
+    el.classList.toggle('active', el.dataset.color === card.color);
+  });
+}
+
+function loadSinglePhoto(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    cards[selectedIndex].imgData = ev.target.result;
+    cards[selectedIndex].zoom = 1;
+    cards[selectedIndex].panX = 0;
+    cards[selectedIndex].panY = 0;
+    updateLiveCard();
+    renderSheet();
+  };
+  reader.readAsDataURL(file);
+}
+
+function openEditModal() {
+  updateLiveCard();
+  document.getElementById('editModal').classList.remove('hidden');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.add('hidden');
+  renderSheet();
+}
+
+function bindEvents() {
+  ['paperPreset', 'cropType', 'showGuides'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => renderSheet());
+    document.getElementById(id).addEventListener('input', () => renderSheet());
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => {
+    window.print();
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', closeEditModal);
+  document.getElementById('doneModalBtn').addEventListener('click', closeEditModal);
+  document.getElementById('editModal').addEventListener('click', e => {
+    if (e.target.id === 'editModal') closeEditModal();
+  });
+
+  const bindings = [
+    ['liveTopText', 'topText', v => v],
+    ['liveBottomText', 'bottomText', v => v],
+    ['liveBodyText', 'bodyText', v => v],
+    ['liveNoteText', 'noteText', v => v],
+    ['liveFooterText', 'footerText', v => v],
+    ['topFont', 'topFont', v => v],
+    ['topSize', 'topSize', v => Math.max(1.2, parseFloat(v) || 3.3)],
+    ['bottomFont', 'bottomFont', v => v],
+    ['bottomSize', 'bottomSize', v => Math.max(1.2, parseFloat(v) || 2.5)],
+    ['bodyFont', 'bodyFont', v => v],
+    ['bodySize', 'bodySize', v => Math.max(1.2, parseFloat(v) || 2.5)],
+    ['noteFont', 'noteFont', v => v],
+    ['noteSize', 'noteSize', v => Math.max(1.2, parseFloat(v) || 2.0)],
+    ['footerFont', 'footerFont', v => v],
+    ['footerSize', 'footerSize', v => Math.max(1.2, parseFloat(v) || 1.9)],
+    ['imgZoom', 'zoom', v => parseFloat(v)],
+    ['imgPanX', 'panX', v => parseFloat(v)],
+    ['imgPanY', 'panY', v => parseFloat(v)]
+  ];
+  bindings.forEach(([id, key, parse]) => {
+    const evType = id.endsWith('Font') ? 'change' : 'input';
+    document.getElementById(id).addEventListener(evType, e => {
+      cards[selectedIndex][key] = parse(e.target.value);
+      updateLiveCard();
+      renderSheet();
+    });
+  });
+
+  // 拡大編集画面のPHOTO枠：クリック＆ドラッグ＆ドロップ対応
+  const liveArt = document.getElementById('liveArt');
+  const singleFile = document.getElementById('singleFileInput');
+
+  liveArt.addEventListener('click', () => singleFile.click());
+  document.getElementById('changePhotoBtn').addEventListener('click', () => singleFile.click());
+  singleFile.addEventListener('change', e => loadSinglePhoto(e.target.files[0]));
+
+  liveArt.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    liveArt.classList.add('dragover');
+  });
+  liveArt.addEventListener('dragleave', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    liveArt.classList.remove('dragover');
+  });
+  liveArt.addEventListener('drop', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    liveArt.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      loadSinglePhoto(e.dataTransfer.files[0]);
+    }
+  });
+
+  document.getElementById('clearSlotBtn').addEventListener('click', () => {
+    cards[selectedIndex] = createDefaultCard(selectedIndex);
+    updateLiveCard();
+    renderSheet();
+  });
+}
+
+function handleFiles(files) {
+  const cfg = getConfig();
+  ensureCards(cfg.total);
+  const imgFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (!imgFiles.length) return;
+  imgFiles.forEach((file, i) => {
+    const targetIdx = i % cfg.total;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      cards[targetIdx].imgData = ev.target.result;
+      cards[targetIdx].zoom = 1;
+      cards[targetIdx].panX = 0;
+      cards[targetIdx].panY = 0;
+      renderSheet();
     };
+    reader.readAsDataURL(file);
+  });
 }
 
-// 角丸計算関数
-function getRoundedPolyline(vertices, radius) {
-    let newVertices = [];
-    let len = vertices.length;
-    for (let i = 0; i < len; i++) {
-        let p1 = vertices[(i - 1 + len) % len];
-        let p2 = vertices[i];
-        let p3 = vertices[(i + 1) % len];
+const dz = document.getElementById('dropzone');
+const fi = document.getElementById('fileInput');
+dz.addEventListener('click', () => fi.click());
+fi.addEventListener('change', e => handleFiles(e.target.files));
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
 
-        let dx1 = p1.x - p2.x, dy1 = p1.y - p2.y;
-        let dist1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
-        let dx2 = p3.x - p2.x, dy2 = p3.y - p2.y;
-        let dist2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
-        
-        let D = Math.min(radius, dist1 / 2, dist2 / 2);
+document.getElementById('exportPdfBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('exportPdfBtn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'PDF生成中...';
 
-        let startX = p2.x + (dx1 / dist1) * D;
-        let startY = p2.y + (dy1 / dist1) * D;
-        let endX = p2.x + (dx2 / dist2) * D;
-        let endY = p2.y + (dy2 / dist2) * D;
-
-        let segments = 10;
-        for (let j = 0; j <= segments; j++) {
-            let t = j / segments;
-            let cx = Math.pow(1 - t, 2) * startX + 2 * (1 - t) * t * p2.x + Math.pow(t, 2) * endX;
-            let cy = Math.pow(1 - t, 2) * startY + 2 * (1 - t) * t * p2.y + Math.pow(t, 2) * endY;
-            newVertices.push({ x: cx, y: cy });
-        }
-    }
-    return newVertices;
-}
-
-// プレビューの更新
-function updatePreview() {
-    const width = Math.max(0, parseFloat(document.getElementById('width').value) || 0);
-    const height = Math.max(0, parseFloat(document.getElementById('height').value) || 0);
-    const colorIndex = document.getElementById('colorSelect').value;
-    const colorHex = colors[colorIndex].hex;
-
-    let dim = getRectangleDimensions(width, height);
-    let drawVertices = dim.vertices;
-
-    if (document.querySelector('input[name="rounded"]:checked').value === 'yes') {
-        let radius = Math.min(dim.actualW, dim.actualH) * 0.05;
-        drawVertices = getRoundedPolyline(dim.vertices, radius);
+  try {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error('jsPDFの読み込みに失敗しました。');
     }
 
-    const svg = document.getElementById('previewSvg');
-    const polygon = document.getElementById('previewPolygon');
+    const cfg = getConfig();
+    const orientation = cfg.paperW > cfg.paperH ? 'landscape' : 'portrait';
+    const svgStr = renderSheet(true);
 
-    if (drawVertices.length > 0) {
-        let minX = Math.min(...drawVertices.map(v => v.x));
-        let maxX = Math.max(...drawVertices.map(v => v.x));
-        let minY = Math.min(...drawVertices.map(v => v.y));
-        let maxY = Math.max(...drawVertices.map(v => v.y));
-        let w = maxX - minX;
-        let h = maxY - minY;
-        
-        if(w === 0) w = 1; 
-        if(h === 0) h = 1;
+    // 300dpi相当のピクセルサイズを計算 (1 inch = 25.4 mm)
+    const dpi = 300;
+    const canvasW = Math.round((cfg.paperW / 25.4) * dpi);
+    const canvasH = Math.round((cfg.paperH / 25.4) * dpi);
 
-        let pad = Math.max(w, h) * 0.1; 
-        svg.setAttribute('viewBox', `${minX - pad} ${minY - pad} ${w + pad * 2} ${h + pad * 2}`);
-        
-        polygon.setAttribute('points', drawVertices.map(v => `${v.x},${v.y}`).join(' '));
-        polygon.setAttribute('fill', colorHex);
-        
-        if (colorHex.toUpperCase() === '#FFFFFF') {
-            polygon.setAttribute('stroke', '#ccc');
-            polygon.setAttribute('stroke-width', (w+h)*0.005);
-        } else {
-            polygon.setAttribute('stroke', 'none');
-        }
-    }
-}
+    const img = new Image();
+    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
 
-// リストへ追加
-function addItem() {
-    const shapeName = "長方形";
-    const width = Math.max(0, parseFloat(document.getElementById('width').value) || 0);
-    const height = Math.max(0, parseFloat(document.getElementById('height').value) || 0);
-    const qty = parseInt(document.getElementById('quantity').value);
-    const colorObj = colors[document.getElementById('colorSelect').value];
-    const isRounded = document.querySelector('input[name="rounded"]:checked').value === 'yes';
-
-    if (isNaN(qty) || qty < 1) {
-        alert("個数は1以上を指定してください。"); return;
-    }
-
-    let totalQty = orderItems.reduce((sum, item) => sum + item.qty, 0) + qty;
-    if (orderItems.length >= 10 || totalQty > 100) {
-        alert("10種類、総枚数が100枚を超える場合はお問合せフォームよりご連絡ください。");
-        return;
-    }
-
-    const dim = getRectangleDimensions(width, height);
-    const roundW = Math.round(dim.actualW * 10) / 10;
-    const roundH = Math.round(dim.actualH * 10) / 10;
-
-    let isError = false;
-    if (roundW < 10 || roundW > 320 || roundH < 10 || roundH > 320) isError = true;
-
-    if (isError) {
-        alert("【警告】寸法が範囲外です。入力値を確認してください。"); return;
-    }
-
-    let drawVertices = dim.vertices;
-    if (isRounded) {
-        let radius = Math.min(dim.actualW, dim.actualH) * 0.05;
-        drawVertices = getRoundedPolyline(dim.vertices, radius);
-    }
-
-    const sizeText = `タテ: ${roundH}mm × ヨコ: ${roundW}mm`;
-
-    orderItems.push({
-        shapeName: shapeName + (isRounded ? " (角丸)" : ""), 
-        sizeText, 
-        color: colorObj, 
-        qty, 
-        actualW: dim.actualW,
-        actualH: dim.actualH,
-        vertices: drawVertices
+    await new Promise((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('SVG画像の描画に失敗しました。'));
+      img.src = url;
     });
 
-    renderTable();
-}
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+    URL.revokeObjectURL(url);
 
-// リストから削除
-function removeItem(index) {
-    orderItems.splice(index, 1);
-    renderTable();
-}
-
-// テーブル描画
-function renderTable() {
-    const tbody = document.getElementById('orderListBody');
-    tbody.innerHTML = '';
-    if(orderItems.length === 0){
-        tbody.innerHTML = '<tr><td colspan="6" style="color:#777;">リストに追加された項目がここに表示されます</td></tr>';
-        return;
-    }
-    orderItems.forEach((item, index) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${index + 1}</td>
-            <td>${item.shapeName}</td>
-            <td><span class="color-box" style="background-color:${item.color.hex};"></span> ${item.color.name}</td>
-            <td>${item.sizeText}</td>
-            <td>${item.qty} 枚</td>
-            <td><button onclick="removeItem(${index})" style="background:#dc3545; color:#fff; border:none; padding:6px 12px; font-size:12px; border-radius:4px; cursor:pointer;">削除</button></td>
-        `;
-        tbody.appendChild(tr);
-    });
-}
-
-// -----------------------------------------------------
-// 確実にPDFダウンロードを行う処理
-// -----------------------------------------------------
-
-// 見積依頼書のPDF出力
-async function exportOrderPDF() {
-    if (orderItems.length === 0) {
-        alert("見積依頼リストが空です。"); return;
-    }
-    
-    let name = document.getElementById('customerName').value.trim() || '名称未設定';
-    let dateStr = getCurrentDateString();
-    let fileName = `${dateStr}・${name}様見積依頼書.pdf`;
-
-    const element = document.getElementById('orderDocument');
-    const originalShadow = element.style.boxShadow;
-    element.style.boxShadow = 'none';
-
-    try {
-        const canvas = await html2canvas(element, { scale: 2 });
-        const imgData = canvas.toDataURL('image/png');
-        
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF('p', 'mm', 'a4');
-        
-        const pdfWidth = doc.internal.pageSize.getWidth() - 20; 
-        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-        
-        doc.addImage(imgData, 'PNG', 10, 10, pdfWidth, pdfHeight);
-        doc.save(fileName); 
-    } catch (error) {
-        alert("PDFの生成に失敗しました。");
-        console.error(error);
-    } finally {
-        element.style.boxShadow = originalShadow;
-    }
-}
-
-// 図面のPDF出力 (実寸・1ページ・色付き・5mm間隔・Illustrator変換可能なネイティブベクター描画)
-async function exportDrawingPDF() {
-    if (orderItems.length === 0) {
-        alert("見積依頼リストが空です。"); return;
-    }
-    
-    let name = document.getElementById('customerName').value.trim() || '名称未設定';
-    let dateStr = getCurrentDateString();
-    let fileName = `${dateStr}・${name}様図面.pdf`;
-
-    // 1. 全体の用紙サイズを計算（左右5mmマージン＋各図形と5mmの隙間）
-    let totalW = 10; 
-    let maxH = 0;
-
-    orderItems.forEach(item => {
-        if (item.actualH > maxH) maxH = item.actualH;
-    });
-
-    if (orderItems.length > 0) {
-        totalW += orderItems.reduce((sum, item) => sum + item.actualW, 0);
-        totalW += (orderItems.length - 1) * 5; 
-    }
-    
-    // ヘッダーの高さ(15mm)と上下のマージン(10mm)を加算
-    let headerH = 15;
-    let totalH = maxH + headerH + 10; 
-
-    // イラストレーターで編集できるPDFを生成
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({
-        orientation: totalW > totalH ? 'l' : 'p',
-        unit: 'mm',
-        format: [totalW, totalH]
+    const pdf = new jsPDF({
+      orientation: orientation,
+      unit: 'mm',
+      format: 'a4'
     });
 
-    // 2. 文字化けを完全に防ぐため、名前と日付のヘッダーのみ画像化してPDFに貼付
-    const headerDiv = document.createElement('div');
-    headerDiv.style.position = 'fixed';
-    headerDiv.style.top = '-9999px';
-    headerDiv.style.left = '-9999px';
-    headerDiv.style.background = '#ffffff';
-    headerDiv.style.display = 'flex';
-    headerDiv.style.justifyContent = 'space-between';
-    headerDiv.style.alignItems = 'center';
-    headerDiv.style.width = `${totalW}mm`; 
-    headerDiv.style.height = `${headerH}mm`;
-    headerDiv.style.padding = '5mm 5mm 0 5mm';
-    headerDiv.style.boxSizing = 'border-box';
-    headerDiv.style.fontFamily = '"Helvetica Neue", Arial, sans-serif';
-    
-    const nameDiv = document.createElement('div');
-    nameDiv.style.fontSize = '24px';
-    nameDiv.style.fontWeight = 'bold';
-    nameDiv.textContent = `${name} 様`;
-    
-    const dateDiv = document.createElement('div');
-    dateDiv.style.fontSize = '16px';
-    dateDiv.style.color = '#555';
-    dateDiv.textContent = dateStr;
+    pdf.addImage(imgData, 'JPEG', 0, 0, cfg.paperW, cfg.paperH, undefined, 'FAST');
+    pdf.save(`tcg_a4_${orientation}_${cfg.total}up.pdf`);
+  } catch (err) {
+    console.error(err);
+    window.print();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+});
 
-    headerDiv.appendChild(nameDiv);
-    headerDiv.appendChild(dateDiv);
-    document.body.appendChild(headerDiv);
-
-    try {
-        const canvas = await html2canvas(headerDiv, { scale: 2 });
-        const imgData = canvas.toDataURL('image/png');
-        doc.addImage(imgData, 'PNG', 0, 0, totalW, headerH);
-    } catch (error) {
-        console.error("Header generation failed:", error);
-    } finally {
-        document.body.removeChild(headerDiv);
-    }
-
-    // 3. 各図形をIllustratorでパスとして認識される「ベクターデータ」で直接描画
-    let curX = 5; // 左から5mm
-    let curY = headerH + 5; // ヘッダーの下、5mm間隔を空けてスタート
-
-    orderItems.forEach(item => {
-        let pts = item.vertices;
-        let minX = Math.min(...pts.map(v => v.x));
-        let minY = Math.min(...pts.map(v => v.y));
-
-        // 図形を描く起点の計算
-        let startX = curX + (pts[0].x - minX);
-        let startY = curY + (pts[0].y - minY);
-
-        // 次のポイントへの相対座標の配列を生成
-        let pathLines = [];
-        for(let i = 1; i < pts.length; i++) {
-            pathLines.push([ pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y ]);
-        }
-
-        // 色と線の設定
-        doc.setFillColor(item.color.hex);
-        if (item.color.hex.toUpperCase() === '#FFFFFF') {
-            // 白色の場合は薄いグレーの枠線を付ける
-            doc.setDrawColor('#cccccc');
-            doc.setLineWidth(0.5);
-        } else {
-            // その他の色はフチにスキマが出来ないように同色の枠線を細く引く
-            doc.setDrawColor(item.color.hex);
-            doc.setLineWidth(0.1);
-        }
-
-        // jsPDFのネイティブ機能（ベクターパス）として描画
-        doc.lines(pathLines, startX, startY, [1, 1], 'FD', true);
-
-        // 次の図形の位置を現在の図形の幅 + 5mmの間隔ずらす
-        curX += item.actualW + 5;
-    });
-
-    doc.save(fileName); // 確実にダウンロードさせる
-}
+buildFontSelects();
+buildColorPalette();
+bindEvents();
+ensureCards(getConfig().total);
+renderSheet();
 </script>
 </body>
 </html>
