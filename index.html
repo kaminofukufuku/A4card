@@ -114,6 +114,52 @@
     border-radius: 4px;
     line-height: 1.4;
   }
+  .save-slot {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .save-slot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .save-slot-title {
+    font-weight: 700;
+    color: var(--text);
+  }
+  .save-slot-meta {
+    color: var(--text-muted);
+    font-size: 10px;
+    text-align: right;
+  }
+  .save-slot-actions {
+    display: flex;
+    gap: 4px;
+  }
+  .save-slot-actions button {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .save-slot-actions button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .save-status {
+    font-size: 11px;
+    min-height: 16px;
+    color: #6ee7b7;
+  }
+  .save-status.error {
+    color: #fca5a5;
+  }
   .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .toolbar {
     background: var(--panel);
@@ -443,10 +489,10 @@
         </select>
       </div>
       <div class="col">
-        <label for="cropType">トンボ</label>
+        <label for="cropType">しるし</label>
         <select id="cropType">
-          <option value="jp">日本式</option>
-          <option value="simple">シンプル</option>
+          <option value="outer" selected>周囲のみ（きれいに切れる）</option>
+          <option value="each">1枚ずつ（四隅）</option>
           <option value="none">なし</option>
         </select>
       </div>
@@ -460,6 +506,16 @@
       ここに写真をドラッグ＆ドロップ<br>またはクリックして選択
       <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
     </div>
+  </div>
+
+  <div class="section">
+    <h2>保存・読み込み（最大3件）</h2>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#e2e8f0;background:#0f172a;padding:6px 8px;border-radius:4px;border:1px solid var(--border);">
+      <input type="checkbox" id="autoCompressOnSave" checked>
+      保存時に写真を軽量化する（最大600px・容量オーバー対策）
+    </label>
+    <div id="saveSlotsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div id="saveStatusMsg" class="save-status"></div>
   </div>
 
   <div class="section">
@@ -674,11 +730,6 @@ function getConfig() {
   return { paperW, paperH, cardW, cardH, gap, bleed, cropType, showGuides, cols, rows, marginX, marginY, total: cols * rows };
 }
 
-function updatePagePrintOrientation(paperW, paperH) {
-  const orientation = paperW > paperH ? 'landscape' : 'portrait';
-  document.getElementById('dynamicPageStyle').textContent = `@page { size: A4 ${orientation}; margin: 0; }`;
-}
-
 function ensureCards(count) {
   while (cards.length < count) cards.push(createDefaultCard(cards.length));
   if (selectedIndex >= count) selectedIndex = 0;
@@ -705,11 +756,58 @@ function wrapText(text, maxChars) {
   return lines.slice(0, 6);
 }
 
+function updatePagePrintOrientation(paperW, paperH) {
+  const styleEl = document.getElementById('dynamicPageStyle');
+  if (!styleEl) return;
+  const orientation = paperW > paperH ? 'landscape' : 'portrait';
+  styleEl.textContent = `@page { size: A4 ${orientation}; margin: 0; }`;
+}
+
+function drawOuterCropMarks(cfg) {
+  const stroke = 'stroke="#000000" stroke-width="0.15" fill="none"';
+  const len = 4.5;
+  const off = 1;
+  let out = '';
+
+  const totalW = cfg.cols * cfg.cardW + (cfg.cols - 1) * cfg.gap;
+  const totalH = cfg.rows * cfg.cardH + (cfg.rows - 1) * cfg.gap;
+  const leftEdge = cfg.marginX;
+  const rightEdge = cfg.marginX + totalW;
+  const topEdge = cfg.marginY;
+  const bottomEdge = cfg.marginY + totalH;
+
+  // 各列の左右端（上下の余白側にのみ描画）
+  for (let c = 0; c < cfg.cols; c++) {
+    const x1 = cfg.marginX + c * (cfg.cardW + cfg.gap);
+    const x2 = x1 + cfg.cardW;
+    // 上余白側
+    out += `<line x1="${x1}" y1="${topEdge - off}" x2="${x1}" y2="${Math.max(0, topEdge - off - len)}" ${stroke}/>`;
+    out += `<line x1="${x2}" y1="${topEdge - off}" x2="${x2}" y2="${Math.max(0, topEdge - off - len)}" ${stroke}/>`;
+    // 下余白側
+    out += `<line x1="${x1}" y1="${bottomEdge + off}" x2="${x1}" y2="${Math.min(cfg.paperH, bottomEdge + off + len)}" ${stroke}/>`;
+    out += `<line x1="${x2}" y1="${bottomEdge + off}" x2="${x2}" y2="${Math.min(cfg.paperH, bottomEdge + off + len)}" ${stroke}/>`;
+  }
+
+  // 各行の上下端（左右の余白側にのみ描画）
+  for (let r = 0; r < cfg.rows; r++) {
+    const y1 = cfg.marginY + r * (cfg.cardH + cfg.gap);
+    const y2 = y1 + cfg.cardH;
+    // 左余白側
+    out += `<line x1="${leftEdge - off}" y1="${y1}" x2="${Math.max(0, leftEdge - off - len)}" y2="${y1}" ${stroke}/>`;
+    out += `<line x1="${leftEdge - off}" y1="${y2}" x2="${Math.max(0, leftEdge - off - len)}" y2="${y2}" ${stroke}/>`;
+    // 右余白側
+    out += `<line x1="${rightEdge + off}" y1="${y1}" x2="${Math.min(cfg.paperW, rightEdge + off + len)}" y2="${y1}" ${stroke}/>`;
+    out += `<line x1="${rightEdge + off}" y1="${y2}" x2="${Math.min(cfg.paperW, rightEdge + off + len)}" y2="${y2}" ${stroke}/>`;
+  }
+
+  return out;
+}
+
 function drawCropMarks(x, y, w, h, bleed, type) {
-  if (type === 'none') return '';
-  const len = 5;
-  const off = Math.max(bleed, 1);
-  const stroke = 'stroke="#000000" stroke-width="0.1" fill="none"';
+  if (type !== 'each') return '';
+  const len = 4.5;
+  const off = 1;
+  const stroke = 'stroke="#000000" stroke-width="0.12" fill="none"';
   let out = '';
   const corners = [
     { cx: x, cy: y, dx: -1, dy: -1 },
@@ -718,17 +816,8 @@ function drawCropMarks(x, y, w, h, bleed, type) {
     { cx: x + w, cy: y + h, dx: 1, dy: 1 }
   ];
   for (const c of corners) {
-    if (type === 'jp') {
-      out += `<line x1="${c.cx + c.dx * off}" y1="${c.cy}" x2="${c.cx + c.dx * (off + len)}" y2="${c.cy}" ${stroke}/>`;
-      out += `<line x1="${c.cx}" y1="${c.cy + c.dy * off}" x2="${c.cx}" y2="${c.cy + c.dy * (off + len)}" ${stroke}/>`;
-      if (bleed > 0) {
-        out += `<line x1="${c.cx + c.dx * bleed}" y1="${c.cy + c.dy * bleed}" x2="${c.cx + c.dx * (bleed + len)}" y2="${c.cy + c.dy * bleed}" ${stroke}/>`;
-        out += `<line x1="${c.cx + c.dx * bleed}" y1="${c.cy + c.dy * bleed}" x2="${c.cx + c.dx * bleed}" y2="${c.cy + c.dy * (bleed + len)}" ${stroke}/>`;
-      }
-    } else {
-      out += `<line x1="${c.cx + c.dx * 1}" y1="${c.cy}" x2="${c.cx + c.dx * (1 + len)}" y2="${c.cy}" ${stroke}/>`;
-      out += `<line x1="${c.cx}" y1="${c.cy + c.dy * 1}" x2="${c.cx}" y2="${c.cy + c.dy * (1 + len)}" ${stroke}/>`;
-    }
+    out += `<line x1="${c.cx + c.dx * off}" y1="${c.cy}" x2="${c.cx + c.dx * (off + len)}" y2="${c.cy}" ${stroke}/>`;
+    out += `<line x1="${c.cx}" y1="${c.cy + c.dy * off}" x2="${c.cx}" y2="${c.cy + c.dy * (off + len)}" ${stroke}/>`;
   }
   return out;
 }
@@ -755,10 +844,15 @@ function renderSheet(forExport = false) {
 
       const x = cfg.marginX + c * (cfg.cardW + cfg.gap);
       const y = cfg.marginY + r * (cfg.cardH + cfg.gap);
-      const bx = x - cfg.bleed;
-      const by = y - cfg.bleed;
-      const bw = cfg.cardW + cfg.bleed * 2;
-      const bh = cfg.cardH + cfg.bleed * 2;
+      // 隣接するカードとの間（しるしの間）の中央が色の境目になるように塗り足しを調整
+      const bleedL = c === 0 ? cfg.bleed : cfg.gap / 2;
+      const bleedR = c === cfg.cols - 1 ? cfg.bleed : cfg.gap / 2;
+      const bleedT = r === 0 ? cfg.bleed : cfg.gap / 2;
+      const bleedB = r === cfg.rows - 1 ? cfg.bleed : cfg.gap / 2;
+      const bx = x - bleedL;
+      const by = y - bleedT;
+      const bw = cfg.cardW + bleedL + bleedR;
+      const bh = cfg.cardH + bleedT + bleedB;
 
       const artX = x + 4;
       const artY = y + 11.5;
@@ -826,6 +920,10 @@ function renderSheet(forExport = false) {
         guideLayer += `<rect x="${x}" y="${y}" width="${cfg.cardW}" height="${cfg.cardH}" fill="none" stroke="#06b6d4" stroke-width="0.18" stroke-dasharray="1.5,1" pointer-events="none"/>`;
       }
     }
+  }
+
+  if (cfg.cropType === 'outer') {
+    cropLayer = drawOuterCropMarks(cfg);
   }
 
   const svgInner = `
@@ -1069,6 +1167,203 @@ function bindEvents() {
   });
 }
 
+// --- ローカルストレージ保存・読み込み（最大3件） ---
+const STORAGE_KEY = 'tcg_a4_maker_saves_v1';
+const MAX_SAVE_SLOTS = 3;
+
+function loadAllSaves() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [null, null, null];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [null, null, null];
+    return [0, 1, 2].map(i => parsed[i] || null);
+  } catch (e) {
+    return [null, null, null];
+  }
+}
+
+function showSaveStatus(msg, isError = false) {
+  const el = document.getElementById('saveStatusMsg');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('error', isError);
+}
+
+function formatSavedTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+function compressDataUrl(dataUrl, maxSide = 600, quality = 0.72) {
+  return new Promise((resolve) => {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (!w || !h) {
+        resolve(dataUrl);
+        return;
+      }
+      if (w > maxSide || h > maxSide) {
+        if (w >= h) {
+          h = Math.round((h * maxSide) / w);
+          w = maxSide;
+        } else {
+          w = Math.round((w * maxSide) / h);
+          h = maxSide;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      try {
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (e) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function renderSaveSlots() {
+  const container = document.getElementById('saveSlotsContainer');
+  if (!container) return;
+  const saves = loadAllSaves();
+  container.innerHTML = '';
+
+  for (let i = 0; i < MAX_SAVE_SLOTS; i++) {
+    const data = saves[i];
+    const slotEl = document.createElement('div');
+    slotEl.className = 'save-slot';
+
+    const orientationLabel = data
+      ? (data.orientation === '297,210' ? 'A4横' : 'A4縦')
+      : '';
+    const metaText = data
+      ? `${orientationLabel} / ${formatSavedTime(data.savedAt)}`
+      : '空き';
+
+    slotEl.innerHTML = `
+      <div class="save-slot-header">
+        <span class="save-slot-title">保存 ${i + 1}</span>
+        <span class="save-slot-meta">${metaText}</span>
+      </div>
+      <div class="save-slot-actions">
+        <button type="button" class="save-btn">保存</button>
+        <button type="button" class="secondary load-btn" ${data ? '' : 'disabled'}>読込</button>
+        <button type="button" class="secondary delete-btn" ${data ? '' : 'disabled'}>削除</button>
+      </div>
+    `;
+
+    slotEl.querySelector('.save-btn').addEventListener('click', () => saveToSlot(i));
+    slotEl.querySelector('.load-btn').addEventListener('click', () => loadFromSlot(i));
+    slotEl.querySelector('.delete-btn').addEventListener('click', () => deleteSlot(i));
+
+    container.appendChild(slotEl);
+  }
+}
+
+async function saveToSlot(idx) {
+  const saves = loadAllSaves();
+  const shouldCompress = document.getElementById('autoCompressOnSave')?.checked ?? true;
+  const clonedCards = JSON.parse(JSON.stringify(cards));
+
+  if (shouldCompress) {
+    showSaveStatus(`保存 ${idx + 1} 用に写真を軽量化中...`);
+    for (let i = 0; i < clonedCards.length; i++) {
+      if (clonedCards[i].imgData) {
+        clonedCards[i].imgData = await compressDataUrl(clonedCards[i].imgData, 600, 0.72);
+      }
+    }
+  }
+
+  const payload = {
+    savedAt: new Date().toISOString(),
+    orientation: document.getElementById('paperPreset').value,
+    cropType: document.getElementById('cropType').value,
+    showGuides: document.getElementById('showGuides').checked,
+    cards: clonedCards
+  };
+  saves[idx] = payload;
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    renderSaveSlots();
+    showSaveStatus(shouldCompress ? `保存 ${idx + 1} に軽量化して保存しました。` : `保存 ${idx + 1} に保存しました。`);
+  } catch (e) {
+    console.error(e);
+    if (shouldCompress) {
+      // それでも容量を超える場合はさらに強めに軽量化して再試行
+      try {
+        for (let i = 0; i < clonedCards.length; i++) {
+          if (clonedCards[i].imgData) {
+            clonedCards[i].imgData = await compressDataUrl(clonedCards[i].imgData, 420, 0.6);
+          }
+        }
+        saves[idx].cards = clonedCards;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+        renderSaveSlots();
+        showSaveStatus(`保存 ${idx + 1} に追加軽量化して保存しました。`);
+        return;
+      } catch (e2) {
+        console.error(e2);
+      }
+    }
+    showSaveStatus('保存に失敗しました（画像サイズが大きすぎます。「軽量化」をオンにするか、不要な保存を削除してください）。', true);
+  }
+}
+
+function loadFromSlot(idx) {
+  const saves = loadAllSaves();
+  const data = saves[idx];
+  if (!data) return;
+
+  if (data.orientation) {
+    document.getElementById('paperPreset').value = data.orientation;
+  }
+  if (data.cropType) {
+    document.getElementById('cropType').value = data.cropType;
+  }
+  if (typeof data.showGuides === 'boolean') {
+    document.getElementById('showGuides').checked = data.showGuides;
+  }
+  if (Array.isArray(data.cards)) {
+    cards = JSON.parse(JSON.stringify(data.cards));
+  }
+  selectedIndex = 0;
+  renderSheet();
+  showSaveStatus(`保存 ${idx + 1} を読み込みました。`);
+}
+
+function deleteSlot(idx) {
+  const saves = loadAllSaves();
+  saves[idx] = null;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    renderSaveSlots();
+    showSaveStatus(`保存 ${idx + 1} を削除しました。`);
+  } catch (e) {
+    console.error(e);
+    showSaveStatus('削除に失敗しました。', true);
+  }
+}
+
 function handleFiles(files) {
   const cfg = getConfig();
   ensureCards(cfg.total);
@@ -1157,6 +1452,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', async () => {
 buildFontSelects();
 buildColorPalette();
 bindEvents();
+renderSaveSlots();
 ensureCards(getConfig().total);
 renderSheet();
 </script>
